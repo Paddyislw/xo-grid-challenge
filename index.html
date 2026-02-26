@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        h1 {
+            color: #1e293b;
+            margin-bottom: 8px;
+            font-size: 2.5rem;
+        }
+
+        .status {
+            color: #64748b;
+            font-size: 1.1rem;
+            margin-bottom: 24px;
+            height: 24px;
+        }
+
+        .status.active {
+            color: #0ea5e9;
+            font-weight: 600;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            gap: 8px;
+            margin-bottom: 32px;
+            background: #cbd5e1;
+            padding: 8px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #1e293b;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .cell:hover {
+            background: #f8fafc;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .cell:active {
+            transform: translateY(0);
+        }
+
+        .cell.disabled:hover {
+            cursor: not-allowed;
+            transform: none;
+            background: white;
+        }
+
+        .cell.x {
+            color: #0ea5e9;
+        }
+
+        .cell.o {
+            color: #f97316;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn {
+            background: #0ea5e9;
+            color: white;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+
+        .reset-btn:hover {
+            background: #0284c7;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+        }
+
+        .reset-btn:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin-top: 24px;
+            font-size: 1.1rem;
+            color: #475569;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tic Tac Toe</h1>
+        <div class="status" id="status"></div>
+        <div class="board" id="board">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+        <div class="button-group">
+            <button class="reset-btn" id="resetBtn">New Game</button>
+        </div>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="xWins">0</div>
+                <div class="stat-label">X Wins</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="draws">0</div>
+                <div class="stat-label">Draws</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="oWins">0</div>
+                <div class="stat-label">O Wins</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let stats = {
+            xWins: 0,
+            draws: 0,
+            oWins: 0
+        };
+
+        const winningConditions = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        const cells = document.querySelectorAll('.cell');
+        const statusDisplay = document.getElementById('status');
+        const resetBtn = document.getElementById('resetBtn');
+        const xWinsDisplay = document.getElementById('xWins');
+        const drawsDisplay = document.getElementById('draws');
+        const oWinsDisplay = document.getElementById('oWins');
+
+        function updateStatus() {
+            if (gameActive) {
+                statusDisplay.textContent = `Player ${currentPlayer}'s Turn`;
+                statusDisplay.classList.add('active');
+            } else {
+                statusDisplay.classList.remove('active');
+            }
+        }
+
+        function checkWinner() {
+            for (const condition of winningConditions) {
+                const [a, b, c] = condition;
+                if (gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+                    return gameState[a];
+                }
+            }
+            return null;
+        }
+
+        function handleCellClick(e) {
+            const index = e.target.dataset.index;
+
+            if (gameState[index] !== '' || !gameActive) {
+                return;
+            }
+
+            gameState[index] = currentPlayer;
+            e.target.textContent = currentPlayer;
+            e.target.classList.add(currentPlayer.toLowerCase());
+            e.target.disabled = true;
+
+            const winner = checkWinner();
+
+            if (winner) {
+                statusDisplay.textContent = `Player ${winner} Wins!`;
+                statusDisplay.classList.remove('active');
+                gameActive = false;
+                if (winner === 'X') {
+                    stats.xWins++;
+                    xWinsDisplay.textContent = stats.xWins;
+                } else {
+                    stats.oWins++;
+                    oWinsDisplay.textContent = stats.oWins;
+                }
+                return;
+            }
+
+            if (gameState.every(cell => cell !== '')) {
+                statusDisplay.textContent = "It's a Draw!";
+                statusDisplay.classList.remove('active');
+                gameActive = false;
+                stats.draws++;
+                drawsDisplay.textContent = stats.draws;
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateStatus();
+        }
+
+        function resetGame() {
+            gameState = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'cell';
+                cell.disabled = false;
+            });
+
+            updateStatus();
+        }
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        resetBtn.addEventListener('click', resetGame);
+
+        updateStatus();
+    </script>
+</body>
+</html>
